@@ -1,6 +1,11 @@
 # Visualizing Penn SP2 Course Descriptions
-## Created By: Ama Nyame-Mensah, Ph.D.
-## Last Modified: 06.06.21
-In this project, I scrape data from a website and generate word clouds. The generated word clouds show the most common words used in course descriptions for programs housed within the University of Pennsylvania School of Social Policy and Practice's programs (i.e., Social Work, Social Policy, and Nonprofit Leadership). The data were originally scraped in June 2021 from the University of Pennsylvania's 2020-21 [University Course Catalog](https://catalog.upenn.edu/courses/). Links to program courses can be found in the second column of  [this](https://github.com/ama721/sp2-courses/blob/main/data/Penn-SP2-courses.xlsx) Excel Workbook.
 
-![Three word clouds on the same plot showing the most common words used in course descriptions for programs housed within the University of Pennsylvania School of Social Policy and Practice's programs](https://github.com/ama721/sp2-courses/blob/main/images/SP2%20Course%20Descriptions2.png?raw=true "The most common words used in Social Work, Social Policy, and Nonprofit Leadership Courses at the University of Pennsylvania")
+In this project, I gathered data by scraping course descriptions from the University of Pennsylvania School of Social Policy and Practice programs (i.e., Social Work, Social Policy, and Nonprofit Leadership) and generated word clouds to highlight the most commonly used terms. Data was originally collected in June 2021 from the University of Pennsylvania’s 2020-21 [University Course Catalog](https://catalog.upenn.edu/courses/) and refreshed with another scrape in November 2025.
+
+Below are the links to information about the program courses:
+
+- Social Work (SWRK): [https://catalog.upenn.edu/courses/swrk/](https://catalog.upenn.edu/courses/swrk/)
+- Master of Science in Social Policy (MSSP): [https://catalog.upenn.edu/courses/mssp/](https://catalog.upenn.edu/courses/mssp/)
+- Nonprofit Leadership (NPL): [https://catalog.upenn.edu/courses/npld/](https://catalog.upenn.edu/courses/npld/)
+
+![GIF of three word clouds on the same plot showing the most common words used in course descriptions for programs housed within the University of Pennsylvania School of Social Policy and Practice's programs between 2021 and 2025.](./resources/sp2-courses.gif)
