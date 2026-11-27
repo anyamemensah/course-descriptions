@@ -1,33 +1,46 @@
-#### Setup
+### Setup
 # Set seed
 set.seed(0721)
 
-# Required packages
-pckgs <- c("dplyr", "magick", "mgsub", "readxl", "readxl", 
-           "rvest", "stringr", "tibble", "tm", "wordcloud")
+### Packages
+library(dplyr)
+library(magick)
+library(mgsub)
+library(readxl)
+library(rvest)
+library(stringr)
+library(tibble)
+library(tm)
+library(wordcloud)
+library(xml2)
 
-
-# Load packages
-sapply(pckgs, FUN = require, character.only = TRUE)
-
-
-#### Functions
+### Functions
 # Function to clean the text up
 clean_text <- function(x) {
-  mgsub(string = x, 
-        pattern = c("[[:space:]]+", "[^a-zA-Z0-9 ]"), 
-        replacement = c(" ", ""))
+  mgsub(
+    string = x,
+    pattern = c("[[:space:]]+", "[^a-zA-Z0-9 ]"),
+    replacement = c(" ", "")
+  )
 }
 
 # Function to extract data		
 scrape_data <- function(x) {
   
-  key_omit <- paste(c("Activity:","Course Unit", "Course usually offered", 
-                      "Taught by:", "Prerequisite:", "course offered"), 
-                    collapse = "|")
+  key_omit <- paste(
+    c(
+      "Activity:",
+      "Course Unit",
+      "Course usually offered",
+      "Taught by:",
+      "Prerequisite:",
+      "course offered"
+    ),
+    collapse = "|"
+  )
   
   current_courses <- 
-    read_html(x) |>
+    read_html_live(x) |>
     html_nodes(".courseblockextra") |>
     html_text() |>
     as_tibble() |>
@@ -39,68 +52,54 @@ scrape_data <- function(x) {
 }
 
 
-#### Import and scrape data
+### Import and scrape data
 # create data frame to store data
-courses <- 
-  read_excel("./data/penn_sp2_courses.xlsx",
-             sheet = "courses",
-             col_types = rep("text", times = 3)) |>
+courses <-
+  read_excel(
+    path = "./data/penn_sp2_courses.xlsx",
+    sheet = "courses",
+    col_types = rep("text", times = 3)
+  ) |>
   rowwise() |>
   mutate(Courses.Text = scrape_data(Courses)) |>
   ungroup() |>
   data.frame()
 
 
-#### Manipulate corpus
+### Manipulate corpus
 ## cull corpus of data	
-all <- 
-  c(swrk = courses[grep("swrk",tolower(courses$Program)),3], 
-    mssp = courses[grep("mssp",tolower(courses $Program)),3],
-    npl = courses[grep("npl",tolower(courses $Program)),3])
+all <-
+  c(swrk = courses[grep("swrk", tolower(courses$Program)), 3],
+    mssp = courses[grep("mssp", tolower(courses$Program)), 3],
+    npl = courses[grep("npl", tolower(courses$Program)), 3])
 
 
 ## create corpus
+# import stop words
+stop_words <- read.csv("./data/stop_words.csv") |> pull(stop_words)
+
+# normalize text (lower case, remove numbers, certain words/string, punctuation, etc...)
 all_docs <- 
   VCorpus(VectorSource(all))  |>
-  # make sure text is lower case
   tm_map(content_transformer(tolower)) |>
-  # remove numbers
   tm_map(removeNumbers) |>
-  # remove certain words/string
-  tm_map(removeWords, 
-         c(stopwords("english"), 
-           "sp2","mssp","swrk","npld", "penn", "university","courses","faculty","will", 
-           "advisor", "requirements", "will", "course", "grade", "students", "student", 
-           "week", "activity", "link", "links", "readings", "literature","university", 
-           "press", "also","assignment", "independent", "assignments", "reading", "class", 
-           "absenteeism", "ability", "expectations", "able", "using","book", "identify",
-           "understand", "understanding", "philadelphia", "expect", "expected", "possible", 
-           "syllabus", "canvas", "way", "ways", "required", "requires", "seminar", "academic", 
-           "access", "york", "cambridge", "paper", "project", "seminar", "addresses", "address", 
-           "journal", "chapter", "pennsylvania","book", "books", "term","fall", "spring","catalog",
-           "unit","offered","lecture", "usually","also", "including", "include", "taught", "can",
-           "units","learn", "either","prerequisite","throughout", "summer", "well","website", 
-           "html",".com", "catalog", "2020-21","2020", "2021")) |>
-  # remove punctuation
+  tm_map(removeWords, c(stopwords("english"), stop_words)) |>
   tm_map(removePunctuation) |>
-  # remove white space
   tm_map(stripWhitespace)
 
 # create term-document matrix
-docs_tdm <- 
+docs_tdm <-
   all_docs |>
   TermDocumentMatrix() |>
-  as.matrix() |> 
+  as.matrix() |>
   data.frame() |>
-  rename(swrk = 1,
-         mssp = 2,
-         npl = 3)
+  rename(swrk = 1, mssp = 2, npl = 3)
 
 
-#### Visualize data
+### Visualize data
 ##  Place three separate clouds on the same page
 dev.new(width=10, height=6, unit="in")
-png(file= paste0("./images/sp2_courses_wc_",substring(Sys.Date(), 1,4),".png"), 
+png(file= paste0("./resources/sp2_courses_wc_",substring(Sys.Date(), 1,4),".png"), 
     width = 12, height = 6, units = 'in', res = 300, bg = "transparent")
 par(mfrow=c(1,3))
 # word cloud of mssp courses
@@ -121,15 +120,23 @@ dev.off(); dev.off()
 ##  Create GIF
 # import files
 img_files <- list.files("./resources", full.names = TRUE)
-names(img_files) <- paste0("Courses in ", c(2021, 2025))
+img_files <- sort(img_files)
+names(img_files) <- paste0("Courses in ", regmatches(img_files,regexpr("\\d{4}",img_files)))
 
 # create GIF
 lapply(seq_along(img_files), function(x) {
   current_img <-  image_read(img_files[[x]])
-  image_annotate(current_img, text = names(img_files)[[x]], 
-                 size = 200, color = "#7F7F7F", gravity = "NorthWest",
-                 degrees = 0, location = "+150+50", font = "sans", 
-                 boxcolor = NULL)
+  image_annotate(
+    current_img,
+    text = names(img_files)[[x]],
+    size = 200,
+    color = "#7F7F7F",
+    gravity = "NorthWest",
+    degrees = 0,
+    location = "+150+50",
+    font = "sans",
+    boxcolor = NULL
+  )
   
 }) |>
   image_join() |>
